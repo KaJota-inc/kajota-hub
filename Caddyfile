@@ -23,23 +23,6 @@
 		respond "ok" 200
 	}
 
-	# TEMPORARY (7 Dec 2026): shows the forwarding headers exactly as Render
-	# delivers them, to fix coach-hedera's rate-limit key. Remove with the fix.
-	handle /_diag/xff {
-		header Content-Type text/plain
-		header Cache-Control no-store
-		respond <<TXT
-			xff={http.request.header.X-Forwarded-For}
-			peer={http.request.remote.host}
-			caddy_client_ip={client_ip}
-			cf_connecting_ip={http.request.header.CF-Connecting-IP}
-			true_client_ip={http.request.header.True-Client-IP}
-			x_real_ip={http.request.header.X-Real-IP}
-			forwarded={http.request.header.Forwarded}
-			cf_ray={http.request.header.CF-Ray}
-			TXT 200
-	}
-
 	handle_path /coach-okx/* {
 		reverse_proxy 127.0.0.1:8101 {
 			header_up X-Forwarded-Prefix /coach-okx
@@ -88,6 +71,12 @@
 	handle_path /coach-hedera/* {
 		reverse_proxy 127.0.0.1:8120 {
 			header_up X-Forwarded-Prefix /coach-hedera
+			# Rate-limit key: behind Render the XFF chain is "<client>, <Cloudflare edge>",
+			# and the edge IP is public and rotates per request, so Coach's rightmost-
+			# public-hop rule never saw the same key twice. Cloudflare sets
+			# CF-Connecting-IP and rejects client-supplied copies (error 1000), so hand
+			# Coach exactly that one address. Verified live 7 Dec 2026 via /_diag/xff.
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
 		}
 	}
 	handle_path /judge/* {
