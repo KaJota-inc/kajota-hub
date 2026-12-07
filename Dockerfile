@@ -126,6 +126,12 @@ RUN apt-get update \
 # reverse-proxy at /dsa-native/* strips the mount prefix.
 RUN cd /srv/apps/dsa-native && npm install --omit=dev
 
+# ---- Coach x402 on Hedera (Node, :8120) ----------------------------
+# Lives under extra/, NOT apps/, and is copied AFTER every app install, so
+# adding or updating it never invalidates `COPY apps` or the sibling venvs.
+COPY extra/coach-hedera /srv/extra/coach-hedera
+RUN cd /srv/extra/coach-hedera && npm ci --omit=dev
+
 # ---- Proxy + process manager + landing page ------------------------
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY supervisord.conf /etc/supervisor/conf.d/kajota-hub.conf

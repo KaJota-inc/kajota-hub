@@ -66,6 +66,13 @@
 	handle /judge {
 		redir * /judge/ permanent
 	}
+	# Coach x402 on Hedera — pay-per-call AI coach settled in HBAR (testnet).
+	redir /coach-hedera /coach-hedera/ 308
+	handle_path /coach-hedera/* {
+		reverse_proxy 127.0.0.1:8120 {
+			header_up X-Forwarded-Prefix /coach-hedera
+		}
+	}
 	handle_path /judge/* {
 		reverse_proxy 127.0.0.1:8107 {
 			header_up X-Forwarded-Prefix /judge
