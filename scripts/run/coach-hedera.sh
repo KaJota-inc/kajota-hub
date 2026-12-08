@@ -24,6 +24,19 @@ for name in "${COACH_VARS[@]}"; do
   ched="CHED_$name"
   if [[ -n "${!ched:-}" ]]; then export "$name=${!ched}"; fi
 done
+# Node and HTTP-client knobs that could weaken the mirror-node checks of
+# payment proofs (TLS off, a proxy, extra CAs, injected code): never inherited.
+unset NODE_OPTIONS NODE_TLS_REJECT_UNAUTHORIZED NODE_EXTRA_CA_CERTS NODE_PATH \
+  HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY http_proxy https_proxy all_proxy no_proxy
+# Keep only the mapped copy of the key in Coach's process.
+unset CHED_COACH_ACCOUNT_KEY
+# Kill switch fails closed: any value other than an explicit off pauses.
+if [[ -n "${PAUSED:-}" ]]; then
+  case "$(echo "$PAUSED" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+    0|false|no|off) unset PAUSED ;;
+    *) export PAUSED=1 ;;
+  esac
+fi
 
 # Public testnet ids. Coach v2's account both receives payments and pays for
 # inputs, so CHED_COACH_ACCOUNT_KEY must be THIS account's key.
@@ -45,6 +58,13 @@ export TRUST_PROXY=1
 # process and is not safe to share between concurrently running containers.
 DATA="${CHED_DATA_DIR:-/srv/data/coach-hedera}"
 mkdir -p "$DATA" && chmod 700 "$DATA"
+# If the state is not on its own filesystem (the persistent disk is missing or
+# unmounted), every deploy would start a fresh daily cap. Then Coach may still
+# sell, but it gets no key, so it can never spend.
+if [[ "$(stat -c %d "$DATA")" == "$(stat -c %d /)" ]]; then
+  echo "coach-hedera: $DATA is not on a persistent disk; refusing to spend (key dropped)" >&2
+  unset COACH_ACCOUNT_KEY
+fi
 export USED_TXIDS_FILE="$DATA/used-txids.json"
 export SPEND_STATE_FILE="$DATA/spend.json"
 if [[ -z "${NONCE_SECRET:-}" ]]; then
