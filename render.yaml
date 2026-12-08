@@ -195,3 +195,13 @@ services:
       - { key: KH_IELTS_ALLOWED_ORIGINS, value: "https://app-swart-xi-33.vercel.app,https://ielts-sda-prep.vercel.app,http://localhost:5173,http://localhost:5174" }
       - { key: KH_IELTS_CONTENT_DIR, value: /srv/apps/ielts-sda-prep-api/content }
       - { key: KH_IELTS_DB_PATH, value: /srv/data/ielts-sda-prep-api.sqlite3 }
+
+      # ---- coach-hedera (Coach x402 on Hedera v2, /coach-hedera) ------------
+      # CHED_-prefixed; scripts/run/coach-hedera.sh clears every name Coach
+      # reads and maps CHED_<NAME> onto it. Public testnet ids default in that
+      # script, so the only secret is Coach's own account key (0.0.11787610).
+      # Without it Coach sells calls but buys no inputs and writes no ledger.
+      # Kill switch for spending: CHED_PAUSED=1. Keep this service at ONE
+      # instance: the spend-cap file on /srv/data is locked per process.
+      - { key: CHED_COACH_ACCOUNT_KEY, sync: false }
+      - { key: CHED_AGENT_ID, sync: false }          # ERC-8004 agentId, after scripts/register-identity.mjs
