@@ -67,6 +67,9 @@ ALLOWED_KEYS = {
     "target_bands",
     "plan_start",
     "seeded_vocab",
+    "outreach_leads",
+    "outreach_events",
+    "phrase_deck",
 }
 
 
